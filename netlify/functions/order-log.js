@@ -120,6 +120,56 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: "invalid JSON" }), { status: 400 });
   }
 
+  // ------------------------------------------------------------ SECURITY GATE
+  // Never trust the browser. An order is only logged (invoice minted, email and
+  // Telegram sent) if Razorpay itself confirms a real payment for this amount.
+  // Added after a Rs.0 "PENTEST" order was accepted with no payment.
+  const total = parseFloat(body && body.grandTotal);
+  const payId = String((body && body.paymentId) || "").trim();
+  if (!(total > 0) || !/^pay_[A-Za-z0-9]+$/.test(payId)) {
+    return new Response(JSON.stringify({ error: "Invalid order: payment required" }), { status: 400 });
+  }
+  const RZP_ID = Netlify.env.get("RAZORPAY_KEY_ID");
+  const RZP_SECRET = Netlify.env.get("RAZORPAY_KEY_SECRET");
+  if (!RZP_ID || !RZP_SECRET) {
+    return new Response(JSON.stringify({ error: "Payment verification not configured" }), { status: 500 });
+  }
+  try {
+    const pr = await fetch("https://api.razorpay.com/v1/payments/" + payId, {
+      headers: { Authorization: "Basic " + btoa(RZP_ID + ":" + RZP_SECRET) }
+    });
+    if (pr.status >= 400 && pr.status < 500) {
+      return new Response(JSON.stringify({ error: "Payment not found" }), { status: 400 });
+    }
+    if (pr.ok) {
+      const pay = await pr.json();
+      const okStatus = pay.status === "captured" || pay.status === "authorized";
+      const okAmount = Math.abs(pay.amount - Math.round(total * 100)) <= 100; // Rs.1 rounding slack
+      if (!okStatus || !okAmount) {
+        console.error("order-log rejected:", payId, pay.status, pay.amount, total);
+        return new Response(JSON.stringify({ error: "Payment does not match order" }), { status: 400 });
+      }
+    }
+    // Razorpay 5xx/outage: let the order through so a real sale is never lost.
+  } catch (e) {
+    console.error("razorpay verify unreachable:", e.message);
+  }
+  // Replay guard: the same payment must not mint a second invoice.
+  try {
+    const sbU = Netlify.env.get("SUPABASE_URL"), sbK = Netlify.env.get("SUPABASE_SERVICE_KEY");
+    if (sbU && sbK) {
+      const dup = await fetch(sbU + "/rest/v1/orders?payment_id=eq." + encodeURIComponent(payId) + "&select=id&limit=1",
+        { headers: { apikey: sbK, Authorization: "Bearer " + sbK } });
+      if (dup.ok) {
+        const rows = await dup.json();
+        if (rows && rows.length) {
+          return new Response(JSON.stringify({ invoiceNo: rows[0].id, duplicate: true }),
+            { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+      }
+    }
+  } catch (e) { /* best effort */ }
+
   // ---------------------------------------------------------------- STEP 1
   // The path that is known to work. This decides the invoice number.
   let result, scriptError = null;
