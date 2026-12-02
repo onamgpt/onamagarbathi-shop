@@ -56,9 +56,9 @@
 
 <header>
   <div class="since">ONAM AGARBATHI PVT. LTD. &middot; SINCE 1972</div>
-  <h1>We'll post it to you, wherever you are</h1>
+  <h1>We'll ship it to you, wherever you are</h1>
   <p>Can't find Onam where you live? Tell us what you need and we send it from
-     Bengaluru — at exactly what the post office charges us, nothing added.</p>
+     Bengaluru by international express courier (DHL / FedEx), tracked door to door.</p>
 </header>
 
 <div class="wrap">
@@ -66,8 +66,8 @@
 <div class="steps">
   <ol>
     <li>Choose what you want. <b>Nothing is charged now.</b></li>
-    <li>We pack it, weigh it and book the parcel.</li>
-    <li>We send you a payment link for the incense <b>plus the exact postage on the receipt</b>.</li>
+    <li>We pack it, weigh it and get the courier's price for your parcel.</li>
+    <li>We email you one secure card payment link: the incense <b>plus the courier charge</b> (with a small 5% allowance for customs paperwork and surcharges).</li>
     <li>You pay, we ship, and the tracking number comes to you.</li>
   </ol>
 </div>
@@ -76,9 +76,9 @@
   <span style="display:block;margin-bottom:6px">Prices are in Indian rupees and that is
   what you are charged. Once you pick a country we show an approximate figure in your own
   currency so you can judge it — your bank sets the final rate.</span>
-  <b>Minimum 900g of incense</b> — about 9 or 10 boxes. Below that the postage costs
+  <b>Minimum 900g of incense</b> — about 9 or 10 boxes. Below that the shipping costs
   more than what's inside it, which is no good for anybody.
-  Delivery is roughly 5–7 days to the Gulf and 7–12 days to the USA, UK, Europe or Australia.
+  Courier delivery is usually 3–7 working days after dispatch.
 </div>
 
 <h2>Choose your incense</h2>
@@ -125,7 +125,7 @@
 
 <footer>
   Onam Agarbathi Pvt. Ltd., Bengaluru · Since 1972<br>
-  Posted from India by International Speed Post, tracked end to end.
+  Shipped from India by international express courier, tracked end to end.
 </footer>
 
 <script>
@@ -203,6 +203,7 @@ function zoneFor(country){
 // Packing adds real weight. Ignoring it makes every estimate read low.
 function billableGrams(g){ return g + 180; }
 function estimate(country,g){
+  return null; // Speed Post estimate retired: shipping now goes by courier.
   var z=zoneFor(country); if(!z) return null;
   var slabs=Math.max(1,Math.ceil(billableGrams(g)/250));
   var rs=(z.base + (slabs-1)*z.step)*1.18;
@@ -330,7 +331,7 @@ $("send").addEventListener("click",function(){
       $("okBox").innerHTML='<div class="ok"><div style="font-size:13px;color:#7a6a50">'+
         'Your request is with us</div><div class="ref">'+j.ref+'</div>'+
         '<div style="font-size:14px">We\'ll pack and weigh it, then email you a payment link '+
-        'for the incense plus the exact postage. Nothing has been charged.</div></div>';
+        'for the incense plus the courier charge. Nothing has been charged.</div></div>';
       $("bar").style.display="none";
       $("okBox").scrollIntoView({behavior:"smooth",block:"center"});
    })
