@@ -94,28 +94,6 @@
 <label>Country</label>
 <select id="f_country">
   <option value="">Select…</option>
-  <optgroup label="Gulf">
-    <option>United Arab Emirates</option><option>Saudi Arabia</option><option>Oman</option>
-    <option>Qatar</option><option>Kuwait</option><option>Bahrain</option>
-  </optgroup>
-  <optgroup label="Americas">
-    <option>United States</option><option>Canada</option><option>Trinidad and Tobago</option>
-    <option>Guyana</option><option>Suriname</option>
-  </optgroup>
-  <optgroup label="Europe">
-    <option>United Kingdom</option><option>Ireland</option><option>Germany</option>
-    <option>France</option><option>Netherlands</option><option>Italy</option><option>Switzerland</option>
-  </optgroup>
-  <optgroup label="Asia Pacific">
-    <option>Singapore</option><option>Malaysia</option><option>Australia</option>
-    <option>New Zealand</option><option>Japan</option><option>Hong Kong</option>
-  </optgroup>
-  <optgroup label="Africa &amp; Indian Ocean">
-    <option>Mauritius</option><option>Réunion</option><option>South Africa</option><option>Kenya</option>
-  </optgroup>
-  <optgroup label="South Asia">
-    <option>Sri Lanka</option><option>Nepal</option><option>Bangladesh</option>
-  </optgroup>
   <option value="Other">Somewhere else — I'll say in the note</option>
 </select>
 <label>Anything we should know? (optional)</label><textarea id="f_note"></textarea>
@@ -204,10 +182,24 @@ var ZONES = [
   {k:"afr",   base:820, step:130, label:"Africa & Indian Ocean",
    c:["Mauritius","R\u00e9union","South Africa","Kenya"]}
 ];
+// Every country we will post to: [name, currency, postage zone, list group].
+// Zones are only for the indicative postage figure; the real charge is the receipt.
+var COUNTRIES=[["Bahrain", "BHD", "gulf", "Gulf & Middle East"], ["Cyprus", "EUR", "gulf", "Gulf & Middle East"], ["Egypt", "EGP", "gulf", "Gulf & Middle East"], ["Iran", "IRR", "gulf", "Gulf & Middle East"], ["Iraq", "IQD", "gulf", "Gulf & Middle East"], ["Israel", "ILS", "gulf", "Gulf & Middle East"], ["Jordan", "JOD", "gulf", "Gulf & Middle East"], ["Kuwait", "KWD", "gulf", "Gulf & Middle East"], ["Lebanon", "LBP", "gulf", "Gulf & Middle East"], ["Oman", "OMR", "gulf", "Gulf & Middle East"], ["Qatar", "QAR", "gulf", "Gulf & Middle East"], ["Saudi Arabia", "SAR", "gulf", "Gulf & Middle East"], ["Syria", "SYP", "gulf", "Gulf & Middle East"], ["Turkey", "TRY", "gulf", "Gulf & Middle East"], ["United Arab Emirates", "AED", "gulf", "Gulf & Middle East"], ["Yemen", "YER", "gulf", "Gulf & Middle East"], ["Afghanistan", "AFN", "saarc", "South Asia"], ["Bangladesh", "BDT", "saarc", "South Asia"], ["Bhutan", "BTN", "saarc", "South Asia"], ["Maldives", "MVR", "saarc", "South Asia"], ["Nepal", "NPR", "saarc", "South Asia"], ["Pakistan", "PKR", "saarc", "South Asia"], ["Sri Lanka", "LKR", "saarc", "South Asia"], ["Albania", "ALL", "ukeu", "Europe"], ["Andorra", "EUR", "ukeu", "Europe"], ["Austria", "EUR", "ukeu", "Europe"], ["Belarus", "BYN", "ukeu", "Europe"], ["Belgium", "EUR", "ukeu", "Europe"], ["Bosnia and Herzegovina", "BAM", "ukeu", "Europe"], ["Bulgaria", "BGN", "ukeu", "Europe"], ["Croatia", "EUR", "ukeu", "Europe"], ["Czech Republic", "CZK", "ukeu", "Europe"], ["Denmark", "DKK", "ukeu", "Europe"], ["Estonia", "EUR", "ukeu", "Europe"], ["Finland", "EUR", "ukeu", "Europe"], ["France", "EUR", "ukeu", "Europe"], ["Germany", "EUR", "ukeu", "Europe"], ["Gibraltar", "GIP", "ukeu", "Europe"], ["Greece", "EUR", "ukeu", "Europe"], ["Hungary", "HUF", "ukeu", "Europe"], ["Iceland", "ISK", "ukeu", "Europe"], ["Ireland", "EUR", "ukeu", "Europe"], ["Italy", "EUR", "ukeu", "Europe"], ["Kosovo", "EUR", "ukeu", "Europe"], ["Latvia", "EUR", "ukeu", "Europe"], ["Liechtenstein", "CHF", "ukeu", "Europe"], ["Lithuania", "EUR", "ukeu", "Europe"], ["Luxembourg", "EUR", "ukeu", "Europe"], ["Malta", "EUR", "ukeu", "Europe"], ["Moldova", "MDL", "ukeu", "Europe"], ["Monaco", "EUR", "ukeu", "Europe"], ["Montenegro", "EUR", "ukeu", "Europe"], ["Netherlands", "EUR", "ukeu", "Europe"], ["North Macedonia", "MKD", "ukeu", "Europe"], ["Norway", "NOK", "ukeu", "Europe"], ["Poland", "PLN", "ukeu", "Europe"], ["Portugal", "EUR", "ukeu", "Europe"], ["Romania", "RON", "ukeu", "Europe"], ["Russia", "RUB", "ukeu", "Europe"], ["San Marino", "EUR", "ukeu", "Europe"], ["Serbia", "RSD", "ukeu", "Europe"], ["Slovakia", "EUR", "ukeu", "Europe"], ["Slovenia", "EUR", "ukeu", "Europe"], ["Spain", "EUR", "ukeu", "Europe"], ["Sweden", "SEK", "ukeu", "Europe"], ["Switzerland", "CHF", "ukeu", "Europe"], ["Ukraine", "UAH", "ukeu", "Europe"], ["United Kingdom", "GBP", "ukeu", "Europe"], ["Armenia", "AMD", "ukeu", "Central Asia & Caucasus"], ["Azerbaijan", "AZN", "ukeu", "Central Asia & Caucasus"], ["Georgia", "GEL", "ukeu", "Central Asia & Caucasus"], ["Kazakhstan", "KZT", "ukeu", "Central Asia & Caucasus"], ["Kyrgyzstan", "KGS", "ukeu", "Central Asia & Caucasus"], ["Mongolia", "MNT", "ukeu", "Central Asia & Caucasus"], ["Tajikistan", "TJS", "ukeu", "Central Asia & Caucasus"], ["Turkmenistan", "TMT", "ukeu", "Central Asia & Caucasus"], ["Uzbekistan", "UZS", "ukeu", "Central Asia & Caucasus"], ["Canada", "CAD", "us", "North America"], ["Mexico", "MXN", "us", "North America"], ["United States", "USD", "us", "North America"], ["Antigua and Barbuda", "XCD", "us", "Caribbean"], ["Bahamas", "BSD", "us", "Caribbean"], ["Barbados", "BBD", "us", "Caribbean"], ["Cuba", "CUP", "us", "Caribbean"], ["Dominica", "XCD", "us", "Caribbean"], ["Dominican Republic", "DOP", "us", "Caribbean"], ["Grenada", "XCD", "us", "Caribbean"], ["Guadeloupe", "EUR", "us", "Caribbean"], ["Haiti", "HTG", "us", "Caribbean"], ["Jamaica", "JMD", "us", "Caribbean"], ["Martinique", "EUR", "us", "Caribbean"], ["Puerto Rico", "USD", "us", "Caribbean"], ["Saint Kitts and Nevis", "XCD", "us", "Caribbean"], ["Saint Lucia", "XCD", "us", "Caribbean"], ["Saint Vincent and the Grenadines", "XCD", "us", "Caribbean"], ["Trinidad and Tobago", "TTD", "us", "Caribbean"], ["Argentina", "ARS", "us", "Central & South America"], ["Belize", "BZD", "us", "Central & South America"], ["Bolivia", "BOB", "us", "Central & South America"], ["Brazil", "BRL", "us", "Central & South America"], ["Chile", "CLP", "us", "Central & South America"], ["Colombia", "COP", "us", "Central & South America"], ["Costa Rica", "CRC", "us", "Central & South America"], ["Ecuador", "USD", "us", "Central & South America"], ["El Salvador", "USD", "us", "Central & South America"], ["French Guiana", "EUR", "us", "Central & South America"], ["Guatemala", "GTQ", "us", "Central & South America"], ["Guyana", "GYD", "us", "Central & South America"], ["Honduras", "HNL", "us", "Central & South America"], ["Nicaragua", "NIO", "us", "Central & South America"], ["Panama", "PAB", "us", "Central & South America"], ["Paraguay", "PYG", "us", "Central & South America"], ["Peru", "PEN", "us", "Central & South America"], ["Suriname", "SRD", "us", "Central & South America"], ["Uruguay", "UYU", "us", "Central & South America"], ["Venezuela", "VES", "us", "Central & South America"], ["Brunei", "BND", "apac", "East & Southeast Asia"], ["Cambodia", "KHR", "apac", "East & Southeast Asia"], ["China", "CNY", "apac", "East & Southeast Asia"], ["Hong Kong", "HKD", "apac", "East & Southeast Asia"], ["Indonesia", "IDR", "apac", "East & Southeast Asia"], ["Japan", "JPY", "apac", "East & Southeast Asia"], ["Laos", "LAK", "apac", "East & Southeast Asia"], ["Macau", "MOP", "apac", "East & Southeast Asia"], ["Malaysia", "MYR", "apac", "East & Southeast Asia"], ["Myanmar", "MMK", "apac", "East & Southeast Asia"], ["Philippines", "PHP", "apac", "East & Southeast Asia"], ["Singapore", "SGD", "apac", "East & Southeast Asia"], ["South Korea", "KRW", "apac", "East & Southeast Asia"], ["Taiwan", "TWD", "apac", "East & Southeast Asia"], ["Thailand", "THB", "apac", "East & Southeast Asia"], ["Timor-Leste", "USD", "apac", "East & Southeast Asia"], ["Vietnam", "VND", "apac", "East & Southeast Asia"], ["Australia", "AUD", "apac", "Oceania"], ["Fiji", "FJD", "apac", "Oceania"], ["French Polynesia", "XPF", "apac", "Oceania"], ["New Caledonia", "XPF", "apac", "Oceania"], ["New Zealand", "NZD", "apac", "Oceania"], ["Papua New Guinea", "PGK", "apac", "Oceania"], ["Samoa", "WST", "apac", "Oceania"], ["Solomon Islands", "SBD", "apac", "Oceania"], ["Tonga", "TOP", "apac", "Oceania"], ["Vanuatu", "VUV", "apac", "Oceania"], ["Algeria", "DZD", "afr", "Africa & Indian Ocean"], ["Angola", "AOA", "afr", "Africa & Indian Ocean"], ["Benin", "XOF", "afr", "Africa & Indian Ocean"], ["Botswana", "BWP", "afr", "Africa & Indian Ocean"], ["Burkina Faso", "XOF", "afr", "Africa & Indian Ocean"], ["Burundi", "BIF", "afr", "Africa & Indian Ocean"], ["Cameroon", "XAF", "afr", "Africa & Indian Ocean"], ["Cape Verde", "CVE", "afr", "Africa & Indian Ocean"], ["Central African Republic", "XAF", "afr", "Africa & Indian Ocean"], ["Chad", "XAF", "afr", "Africa & Indian Ocean"], ["Comoros", "KMF", "afr", "Africa & Indian Ocean"], ["Congo", "XAF", "afr", "Africa & Indian Ocean"], ["DR Congo", "CDF", "afr", "Africa & Indian Ocean"], ["Djibouti", "DJF", "afr", "Africa & Indian Ocean"], ["Equatorial Guinea", "XAF", "afr", "Africa & Indian Ocean"], ["Eritrea", "ERN", "afr", "Africa & Indian Ocean"], ["Eswatini", "SZL", "afr", "Africa & Indian Ocean"], ["Ethiopia", "ETB", "afr", "Africa & Indian Ocean"], ["Gabon", "XAF", "afr", "Africa & Indian Ocean"], ["Gambia", "GMD", "afr", "Africa & Indian Ocean"], ["Ghana", "GHS", "afr", "Africa & Indian Ocean"], ["Guinea", "GNF", "afr", "Africa & Indian Ocean"], ["Ivory Coast", "XOF", "afr", "Africa & Indian Ocean"], ["Kenya", "KES", "afr", "Africa & Indian Ocean"], ["Lesotho", "LSL", "afr", "Africa & Indian Ocean"], ["Liberia", "LRD", "afr", "Africa & Indian Ocean"], ["Libya", "LYD", "afr", "Africa & Indian Ocean"], ["Madagascar", "MGA", "afr", "Africa & Indian Ocean"], ["Malawi", "MWK", "afr", "Africa & Indian Ocean"], ["Mali", "XOF", "afr", "Africa & Indian Ocean"], ["Mauritania", "MRU", "afr", "Africa & Indian Ocean"], ["Mauritius", "MUR", "afr", "Africa & Indian Ocean"], ["Mayotte", "EUR", "afr", "Africa & Indian Ocean"], ["Morocco", "MAD", "afr", "Africa & Indian Ocean"], ["Mozambique", "MZN", "afr", "Africa & Indian Ocean"], ["Namibia", "NAD", "afr", "Africa & Indian Ocean"], ["Niger", "XOF", "afr", "Africa & Indian Ocean"], ["Nigeria", "NGN", "afr", "Africa & Indian Ocean"], ["Rwanda", "RWF", "afr", "Africa & Indian Ocean"], ["R\u00e9union", "EUR", "afr", "Africa & Indian Ocean"], ["Senegal", "XOF", "afr", "Africa & Indian Ocean"], ["Seychelles", "SCR", "afr", "Africa & Indian Ocean"], ["Sierra Leone", "SLE", "afr", "Africa & Indian Ocean"], ["Somalia", "SOS", "afr", "Africa & Indian Ocean"], ["South Africa", "ZAR", "afr", "Africa & Indian Ocean"], ["South Sudan", "SSP", "afr", "Africa & Indian Ocean"], ["Sudan", "SDG", "afr", "Africa & Indian Ocean"], ["Tanzania", "TZS", "afr", "Africa & Indian Ocean"], ["Togo", "XOF", "afr", "Africa & Indian Ocean"], ["Tunisia", "TND", "afr", "Africa & Indian Ocean"], ["Uganda", "UGX", "afr", "Africa & Indian Ocean"], ["Zambia", "ZMW", "afr", "Africa & Indian Ocean"], ["Zimbabwe", "USD", "afr", "Africa & Indian Ocean"]];
 function zoneFor(country){
-  for(var i=0;i<ZONES.length;i++){ if(ZONES[i].c.indexOf(country)>=0) return ZONES[i]; }
+  var k=null;
+  for(var j=0;j<COUNTRIES.length;j++){ if(COUNTRIES[j][0]===country){ k=COUNTRIES[j][2]; break; } }
+  for(var i=0;i<ZONES.length;i++){ if(ZONES[i].k===k || ZONES[i].c.indexOf(country)>=0) return ZONES[i]; }
   return null;
 }
+(function(){
+  var sel=document.getElementById("f_country"), other=sel.querySelector('option[value="Other"]');
+  var groups={}, order=[];
+  COUNTRIES.forEach(function(c){
+    if(!groups[c[3]]){ groups[c[3]]=document.createElement("optgroup"); groups[c[3]].label=c[3]; order.push(c[3]); }
+    var o=document.createElement("option"); o.textContent=c[0]; groups[c[3]].appendChild(o);
+  });
+  order.forEach(function(g){ sel.insertBefore(groups[g], other); });
+})();
 // Packing adds real weight. Ignoring it makes every estimate read low.
 function billableGrams(g){ return g + 180; }
 function estimate(country,g){
@@ -221,18 +213,7 @@ function estimate(country,g){
 // a courtesy so a buyer abroad can judge the cost at a glance — it is never the
 // amount charged, and it says so. Live rate where available, fallback table
 // where not, because a missing network must not blank out every price.
-var CCY={
-  "United Arab Emirates":"AED","Saudi Arabia":"SAR","Oman":"OMR","Qatar":"QAR",
-  "Kuwait":"KWD","Bahrain":"BHD",
-  "United States":"USD","Canada":"CAD","Trinidad and Tobago":"TTD",
-  "Guyana":"GYD","Suriname":"USD",
-  "United Kingdom":"GBP","Ireland":"EUR","Germany":"EUR","France":"EUR",
-  "Netherlands":"EUR","Italy":"EUR","Switzerland":"CHF",
-  "Singapore":"SGD","Malaysia":"MYR","Australia":"AUD","New Zealand":"NZD",
-  "Japan":"JPY","Hong Kong":"HKD",
-  "Mauritius":"MUR","R\u00e9union":"EUR","South Africa":"ZAR","Kenya":"KES",
-  "Sri Lanka":"LKR","Nepal":"NPR","Bangladesh":"BDT"
-};
+var CCY={}; COUNTRIES.forEach(function(c){ CCY[c[0]]=c[1]; });
 // Units of foreign currency per 1 INR. Indicative only.
 var FALLBACK={USD:0.0113,EUR:0.0104,GBP:0.0089,AED:0.0415,SAR:0.0424,QAR:0.0411,
   OMR:0.0043,KWD:0.0035,BHD:0.0043,CAD:0.0156,AUD:0.0172,NZD:0.0189,SGD:0.0146,
