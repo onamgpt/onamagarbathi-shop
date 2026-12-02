@@ -9,6 +9,7 @@
 // missing or invalid signature are rejected outright - this prevents anyone
 // from POSTing fake "payment successful" events to this public endpoint.
 
+import { markPaid } from "../shared/intl-orders.mjs";
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
 
@@ -83,6 +84,30 @@ export default async (req) => {
 
     if (!KEY_ID || !KEY_SECRET) {
       return new Response("Razorpay keys not configured - cannot capture", { status: 500 });
+    }
+
+    // International checkout orders are auto-captured by their Razorpay order.
+    // Here we only make sure a payment whose browser closed early still gets
+    // marked paid and notified. markPaid is idempotent with the page's confirm.
+    if (payment.notes && payment.notes.source === "intl-checkout" && payment.notes.ref) {
+      try {
+        const auth = Buffer.from(`${KEY_ID}:${KEY_SECRET}`).toString("base64");
+        let p = payment;
+        for (let i = 0; i < 3 && p.status === "authorized"; i++) {
+          const cr = await fetch(`https://api.razorpay.com/v1/payments/${payment.id}/capture`, {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Basic " + auth },
+            body: JSON.stringify({ amount: payment.amount, currency: payment.currency }) });
+          if (cr.ok) { p = await cr.json(); break; }
+          await new Promise((r) => setTimeout(r, 1500));
+          const gr = await fetch(`https://api.razorpay.com/v1/payments/${payment.id}`, { headers: { "Authorization": "Basic " + auth } });
+          if (gr.ok) p = await gr.json();
+        }
+        if (p.status === "captured") await markPaid(payment.notes.ref, p, "webhook");
+        if (eventId) await dedupeStore.set(eventId, "1");
+        return new Response(JSON.stringify({ intl: true, status: p.status }), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (e) {
+        return new Response(JSON.stringify({ error: e.message }), { status: 500 });
+      }
     }
 
     try {

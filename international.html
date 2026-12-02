@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ship Onam Agarbathi worldwide — Onam Agarbathi Pvt. Ltd.</title>
-<meta name="description" content="Can't find Onam incense where you live? Tell us what you need and we post it to you at cost from Bengaluru.">
+<meta name="description" content="Order Onam and Vaishak incense from anywhere in the world. Shipping calculated at checkout, pay by card, shipped from Bengaluru.">
 <style>
   :root{--ink:#2a1d10;--gold:#b0842c;--maroon:#7a1a16;--cream:#fdf7ec;--line:#e6dcc8}
   *{box-sizing:border-box}
@@ -51,6 +51,12 @@
   .ok .ref{font-size:21px;font-weight:800;color:var(--maroon);letter-spacing:1px;margin:8px 0}
   footer{text-align:center;font-size:12px;color:#8a7a60;padding:22px 16px 0}
   .err{color:#b3261e;font-size:13.5px;margin-top:8px;font-weight:600}
+  .ship{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1.5px solid var(--line);
+        border-radius:10px;padding:11px 12px;margin-top:8px;cursor:pointer}
+  .ship.on{border-color:var(--maroon);box-shadow:0 0 0 2px rgba(122,26,22,.12)}
+  .ship input{margin-top:3px}
+  .ship .p{margin-left:auto;font-weight:800;white-space:nowrap;text-align:right}
+  .ship .s{font-size:12px;color:#7a6a50}
 </style>
 </head><body>
 
@@ -65,10 +71,10 @@
 
 <div class="steps">
   <ol>
-    <li>Choose what you want. <b>Nothing is charged now.</b></li>
-    <li>We pack it, weigh it and get the courier's price for your parcel.</li>
-    <li>We email you one secure card payment link: the incense <b>plus the courier charge</b> (with a small 5% allowance for customs paperwork and surcharges).</li>
-    <li>You pay, we ship, and the tracking number comes to you.</li>
+    <li>Choose your incense and your country.</li>
+    <li>Pick a shipping option — the exact shipping price is worked out for your parcel straight away.</li>
+    <li>Pay securely by card (Visa, Mastercard, Amex) in one step.</li>
+    <li>We dispatch within 2 working days and email you the tracking number.</li>
   </ol>
 </div>
 
@@ -78,7 +84,6 @@
   currency so you can judge it — your bank sets the final rate.</span>
   <b>Minimum 900g of incense</b> — about 9 or 10 boxes. Below that the shipping costs
   more than what's inside it, which is no good for anybody.
-  Courier delivery is usually 3–7 working days after dispatch.
 </div>
 
 <h2>Choose your incense</h2>
@@ -94,15 +99,11 @@
 <label>Country</label>
 <select id="f_country">
   <option value="">Select…</option>
-  <option value="Other">Somewhere else — I'll say in the note</option>
 </select>
 <label>Anything we should know? (optional)</label><textarea id="f_note"></textarea>
 
-<div class="note" id="estBox" style="display:none">
-  <b>Roughly what postage will be:</b> <span id="estTxt"></span><br>
-  <span style="font-size:12px;color:#7a6a50">An estimate only. You'll be charged what the
-  post office receipt actually says — it may come out a little under or over.</span>
-</div>
+<h2>Shipping</h2>
+<div id="shipBox" class="note">Choose your incense (at least 900g) and your country to see shipping prices.</div>
 
 <div class="note" style="background:#f4f7f4;border-color:#d5e2d5">
   <b>Customs.</b> Into the USA, orders under about $800 arrive duty-free.
@@ -118,6 +119,8 @@
   <div class="wrap" style="padding:0">
     <div class="row"><span id="cartCount">Nothing chosen yet</span><span id="cartWt">0g</span></div>
     <div class="row"><span>Incense</span><span id="cartVal">₹0</span></div>
+    <div class="row"><span>Shipping</span><span id="cartShip">—</span></div>
+    <div class="row" style="font-weight:800;font-size:15px"><span>Total</span><span id="cartTotal">—</span></div>
     <button class="big" id="send" disabled>Choose at least 900g</button>
     <div class="err" id="err"></div>
   </div>
@@ -125,9 +128,11 @@
 
 <footer>
   Onam Agarbathi Pvt. Ltd., Bengaluru · Since 1972<br>
-  Shipped from India by international express courier, tracked end to end.
+  Shipped from Bengaluru by DHL Express or India Post Speed Post, tracked end to end.<br>
+  Shipping = carrier tariff for your packed parcel + 18% GST + 5% for surcharges and customs paperwork.
 </footer>
 
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 var PRODUCTS = [
   {id:"vaishak-premium",name:"Vaishak",brand:"Vaishak by Onam",cat:"premium",mrp:55,grams:100},
@@ -265,78 +270,129 @@ function draw(){
     var b=e.target.closest("button[data-id]"); if(!b) return;
     var id=b.getAttribute("data-id"), d=parseInt(b.getAttribute("data-d"),10);
     cart[id]=Math.max(0,(cart[id]||0)+d);
-    $("q_"+id).value=cart[id]; tally();
+    $("q_"+id).value=cart[id]; tally(); askQuote();
   });
   g.addEventListener("input",function(e){
     if(e.target.tagName!=="INPUT") return;
     var id=e.target.id.slice(2);
-    cart[id]=Math.max(0,parseInt(e.target.value,10)||0); tally();
+    cart[id]=Math.max(0,parseInt(e.target.value,10)||0); tally(); askQuote();
   });
 }
 
-function tally(){
+var SHIP=null, METHOD=null, quoteSeq=0, qTimer=null;
+function basket(){
+  var lines=[];
+  PRODUCTS.forEach(function(p){ var q=cart[p.id]||0; if(q) lines.push({id:p.id,qty:q}); });
+  return lines;
+}
+function askQuote(){
+  clearTimeout(qTimer);
+  qTimer=setTimeout(function(){
+    var t=totals(), ctry=$("f_country").value, my=++quoteSeq;
+    if(t.g<MIN||!ctry){ SHIP=null; renderShip(); return; }
+    $("shipBox").innerHTML="Working out shipping to "+ctry+"…";
+    fetch("/.netlify/functions/intl-checkout",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"quote",lines:basket(),country:ctry})})
+     .then(function(r){return r.json();})
+     .then(function(j){ if(my!==quoteSeq) return; SHIP=j; renderShip(); })
+     .catch(function(){ if(my!==quoteSeq) return; SHIP={error:"Couldn't reach our server. Please try again."}; renderShip(); });
+  },250);
+}
+function renderShip(){
+  var t=totals(), ctry=$("f_country").value, box=$("shipBox"), h="";
+  if(t.g<MIN||!ctry||!SHIP){
+    box.className="note"; box.innerHTML="Choose your incense (at least 900g) and your country to see shipping prices.";
+    METHOD=null; tally(); return;
+  }
+  if(SHIP.error&&!(SHIP.options||[]).length){ box.className="note"; box.textContent=SHIP.error; METHOD=null; tally(); return; }
+  var ids=SHIP.options.map(function(o){return o.id;});
+  if(ids.indexOf(METHOD)<0) METHOD=ids.indexOf("post")>=0?"post":ids[0];
+  SHIP.options.forEach(function(o){
+    h+='<label class="ship'+(o.id===METHOD?' on':'')+'"><input type="radio" name="ship" value="'+o.id+'"'+(o.id===METHOD?' checked':'')+'>'+
+       '<div><b>'+o.label+'</b><div class="s">'+o.days+' · packed parcel about '+(o.packedGrams/1000).toFixed(1)+' kg</div></div>'+
+       '<div class="p">'+inr(o.total)+'<div class="s">'+local(o.total,ctry).replace(/^ \(|\)$/g,"")+'</div></div></label>';
+  });
+  box.className=""; box.innerHTML=h;
+  box.querySelectorAll("input[name=ship]").forEach(function(r){
+    r.addEventListener("change",function(){ METHOD=r.value; renderShip(); });
+  });
+  tally();
+}
+function totals(){
   var g=0,v=0,n=0;
-  PRODUCTS.forEach(function(p){
-    var q=cart[p.id]||0; if(!q) return;
-    g+=p.grams*q; v+=p.mrp*q; n+=q;
-  });
-  var ctry=$("f_country").value;
-  $("cartWt").textContent=g+"g";
-  $("cartVal").textContent=inr(v)+local(v,ctry);
-  $("cartCount").textContent = n? (n+" box"+(n===1?"":"es")) : "Nothing chosen yet";
-  var country=ctry;
-  var e=country?estimate(country,g):null;
-  if(e&&g>0){
-    $("estBox").style.display="block";
-    $("estTxt").textContent=inr(e.lo)+"\u2013"+inr(e.hi)+local(e.hi,country)+
-      " to "+country+" ("+e.label+")";
-  } else { $("estBox").style.display="none"; }
-  var ok=g>=MIN;
-  $("send").disabled=!ok;
-  $("send").textContent = ok ? ("Send this request \u00b7 "+inr(v)+" of incense")
-                             : ("Choose at least 900g \u2014 "+(MIN-g)+"g to go");
-  return {g:g,v:v};
+  PRODUCTS.forEach(function(p){ var q=cart[p.id]||0; if(!q) return; g+=p.grams*q; v+=p.mrp*q; n+=q; });
+  return {g:g,v:v,n:n};
 }
-
+function chosen(){
+  if(!SHIP||!SHIP.options) return null;
+  for(var i=0;i<SHIP.options.length;i++) if(SHIP.options[i].id===METHOD) return SHIP.options[i];
+  return null;
+}
+function tally(){
+  var t=totals(), ctry=$("f_country").value, o=chosen();
+  $("cartWt").textContent=t.g+"g";
+  $("cartVal").textContent=inr(t.v)+local(t.v,ctry);
+  $("cartCount").textContent = t.n? (t.n+" box"+(t.n===1?"":"es")) : "Nothing chosen yet";
+  $("cartShip").textContent = o? inr(o.total) : "—";
+  $("cartTotal").textContent = o? inr(t.v+o.total)+local(t.v+o.total,ctry) : "—";
+  var btn=$("send");
+  if(t.g<MIN){ btn.disabled=true; btn.textContent="Choose at least 900g — "+(MIN-t.g)+"g to go"; }
+  else if(!ctry){ btn.disabled=true; btn.textContent="Choose your country"; }
+  else if(!o){ btn.disabled=true; btn.textContent="Choose a shipping option"; }
+  else { btn.disabled=false; btn.textContent="Pay "+inr(t.v+o.total)+" securely by card"; }
+  return t;
+}
 draw();
-$("f_country").addEventListener("change",tally);
+$("f_country").addEventListener("change",function(){ SHIP=null; tally(); askQuote(); });
 tally();
 
+function fail(msg){ $("err").textContent=msg; tally(); }
+function done(ref){
+  $("okBox").innerHTML='<div class="ok"><div style="font-size:13px;color:#7a6a50">Payment received — thank you!</div>'+
+    '<div class="ref">'+ref+'</div><div style="font-size:14px">Your order reference. We dispatch within 2 working days '+
+    'and email the tracking number to you. Your card receipt comes from Razorpay.</div></div>';
+  $("bar").style.display="none";
+  $("okBox").scrollIntoView({behavior:"smooth",block:"center"});
+}
 $("send").addEventListener("click",function(){
   $("err").textContent="";
-  var t=tally();
-  if(t.g<MIN){ $("err").textContent="Minimum is 900g."; return; }
+  var t=totals(), o=chosen();
+  if(t.g<MIN||!o) return;
   var cust={ name:$("f_name").value, email:$("f_email").value, phone:$("f_phone").value,
-             address:$("f_address").value, city:$("f_city").value,
-             postcode:$("f_postcode").value, country:$("f_country").value };
-  var need=[["name","your name"],["email","your email"],["address","the street address"],
-            ["city","the city"],["country","the country"]];
+             address:$("f_address").value, city:$("f_city").value, postcode:$("f_postcode").value };
+  var need=[["name","your name"],["email","your email"],["address","the street address"],["city","the city"]];
   for(var i=0;i<need.length;i++){
-    if(!String(cust[need[i][0]]||"").trim()){ $("err").textContent="Please fill in "+need[i][1]+"."; return; }
+    if(!String(cust[need[i][0]]||"").trim()){ $("err").textContent="Please fill in "+need[i][1]+"."; $("f_"+need[i][0]).focus(); return; }
   }
-  if(cust.email.indexOf("@")<0){ $("err").textContent="That email doesn't look right."; return; }
-  var lines=[];
-  PRODUCTS.forEach(function(p){
-    var q=cart[p.id]||0;
-    if(q) lines.push({id:p.id,name:p.name,qty:q,grams:p.grams,price:p.mrp});
-  });
-  var btn=$("send"); btn.disabled=true; btn.textContent="Sending\u2026";
-  fetch("/.netlify/functions/intl-order",{method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({lines:lines,customer:cust,note:$("f_note").value})})
+  if(cust.email.indexOf("@")<1){ $("err").textContent="That email doesn't look right."; return; }
+  var btn=$("send"); btn.disabled=true; btn.textContent="Starting secure payment…";
+  fetch("/.netlify/functions/intl-checkout",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({action:"pay",lines:basket(),country:$("f_country").value,method:METHOD,customer:cust,note:$("f_note").value})})
    .then(function(r){return r.json();})
    .then(function(j){
-      if(!j.ok){ $("err").textContent=j.error||"Something went wrong. Please try again.";
-                 btn.disabled=false; tally(); return; }
-      $("okBox").innerHTML='<div class="ok"><div style="font-size:13px;color:#7a6a50">'+
-        'Your request is with us</div><div class="ref">'+j.ref+'</div>'+
-        '<div style="font-size:14px">We\'ll pack and weigh it, then email you a payment link '+
-        'for the incense plus the courier charge. Nothing has been charged.</div></div>';
-      $("bar").style.display="none";
-      $("okBox").scrollIntoView({behavior:"smooth",block:"center"});
+     if(!j.ok){ fail(j.error||"Something went wrong. Please try again."); return; }
+     if(Math.round(j.total)!==Math.round(t.v+o.total)){ askQuote(); fail("Shipping price was updated — please check the new total and press Pay again."); return; }
+     var rzp=new Razorpay({
+       key:j.key, order_id:j.order_id, amount:j.amount, currency:"INR",
+       name:"Onam Agarbathi Pvt. Ltd.", description:"Order "+j.ref+" — incense + shipping",
+       prefill:{name:j.name,email:j.email,contact:j.phone},
+       notes:{source:"intl-checkout",ref:j.ref},
+       theme:{color:"#7a1a16"},
+       handler:function(resp){
+         btn.textContent="Confirming payment…";
+         fetch("/.netlify/functions/intl-checkout",{method:"POST",headers:{"Content-Type":"application/json"},
+           body:JSON.stringify({action:"confirm",ref:j.ref,razorpay_order_id:resp.razorpay_order_id,
+             razorpay_payment_id:resp.razorpay_payment_id,razorpay_signature:resp.razorpay_signature})})
+          .then(function(r){return r.json();})
+          .then(function(c){ if(c.ok) done(j.ref); else { $("err").textContent="Your payment went through (ref "+j.ref+"), but we couldn't confirm it here: "+(c.error||"")+". We have been notified and will email you."; } })
+          .catch(function(){ done(j.ref); });
+       },
+       modal:{ondismiss:function(){ tally(); }}
+     });
+     rzp.on("payment.failed",function(r){ fail("Payment didn't go through: "+((r.error&&r.error.description)||"please try another card")+"."); });
+     rzp.open();
    })
-   .catch(function(){ $("err").textContent="Network problem. Please try again.";
-                      btn.disabled=false; tally(); });
+   .catch(function(){ fail("Network problem. Please try again."); });
 });
 </script>
 </body></html>
